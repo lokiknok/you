@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For The Main Character</title>
+    <style>
+        :root {
+            --bg-day: linear-gradient(to bottom, #74b9ff, #a29bfe);
+            --bg-sunset: linear-gradient(to bottom, #fd746c, #ff9068);
+            --bg-night: linear-gradient(to bottom, #0f2027, #203a43, #2c5364);
+            --glass: rgba(255, 255, 255, 0.1);
+            --glow: 0 0 15px rgba(255, 255, 255, 0.6);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: var(--bg-day);
+            color: white;
+            overflow-x: hidden;
+            transition: background 1.5s ease;
+        }
+
+        /* --- 2. MAIN CHARACTER LOADING SCREEN --- */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #0a0a1a;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1s ease, visibility 1s;
+        }
+
+        .loader-text {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+            animation: pulse 1.5s infinite;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .progress-container {
+            width: 60%;
+            max-width: 400px;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 10px rgba(255,255,255,0.2);
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff7675, #6c5ce7);
+            box-shadow: 0 0 15px #6c5ce7;
+            transition: width 0.1s linear;
+        }
+
+        /* --- BACKGROUND & PARTICLES --- */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* --- 5. HEARTBEAT START PANEL --- */
+        .heartbeat-trigger {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+            text-align: center;
+        }
+
+        .heart {
+            font-size: 5rem;
+            animation: beat 0.8s infinite alternate;
+            cursor: pointer;
+            filter: drop-shadow(var(--glow));
+        }
+
+        /* --- 1 & 4. SCROLL JOURNEY & SPACE PLANETS --- */
+        .section {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+            padding: 40px 20px;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 1s ease;
+        }
+
+        .section.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Glassmorphism Cards & Stats */
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: #dfe6e9;
+            margin: 0 auto 20px;
+            border: 4px solid #fff;
+            box-shadow: var(--glow);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .stat-box {
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .stat-num {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #fd79a8;
+            display: block;
+        }
+
+        /* Floating Planets / Elements */
+        .planet {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ff9ff3, #feca57);
+            box-shadow: inset -20px -20px 50px rgba(0,0,0,0.5), var(--glow);
+            margin-bottom: 30px;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .planet-2 {
+            background: radial-gradient(circle at 30% 30%, #48dbfb, #1dd1a1);
+        }
+
+        /* --- 3. INTERACTIVE TREASURE HUNT --- */
+        .hunt-container {
+            min-height: 250px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #ff7675, #6c5ce7);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            font-size: 1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(108, 92, 231, 0.4);
+        }
+
+        /* --- 6. DIGITAL STORYBOOK --- */
+        .book {
+            width: 100%;
+            max-width: 500px;
+            height: 350px;
+            perspective: 1500px;
+            margin: 0 auto;
+        }
+
+        .book-page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: #fff;
+            color: #333;
+            padding: 30px;
+            border-radius: 0 15px 15px 0;
+            box-shadow: 5px 5px 20px rgba(0,0,0,0.3);
+            transform-origin: left center;
+            transition: transform 1s cubic-bezier(0.645, 0.045, 0.355, 1);
+            transform-style: preserve-3d;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            backface-visibility: hidden;
+            cursor: pointer;
+        }
+
+        .book-page.flipped {
+            transform: rotateY(-180deg);
+        }
+
+        .book-page::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 10px;
+            height: 100%;
+            background: linear-gradient(to right, rgba(0,0,0,0.1), transparent);
+        }
+
+        .page-content {
+            text-align: center;
+        }
+
+        .page-content h3 {
+            color: #6c5ce7;
+            margin-bottom: 15px;
+        }
+
+        /* Constellation Text overlay */
+        #constellation-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes beat {
+            to { transform: scale(1.2); }
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+
+        .hint {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            margin-top: 15px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 2. MAIN CHARACTER LOADING SCREEN -->
+    <div id="loader">
+        <div class="loader-text">Loading the most interesting person...</div>
+        <div class="progress-container">
+            <div class="progress-bar" id="progress"></div>
+        </div>
+    </div>
+
+    <!-- CANVAS FOR STARS / PARTICLES / CONSTELLATIONS -->
+    <div id="canvas-container">
+        <canvas id="starfield"></canvas>
+        <svg id="constellation-svg"></svg>
+    </div>
+
+    <!-- 5. HEARTBEAT LANDING -->
+    <div class="heartbeat-trigger">
+        <div class="heart">❤️</div>
+        <h1 style="margin-top:20px; font-size: 2.5rem;">Turn on your sound & Scroll Down</h1>
+        <p class="hint">A magical journey awaits you...</p>
+    </div>
+
+    <!-- 1 & 2. STATS & MAIN CHARACTER REVEAL -->
+    <div class="section" id="profile-section">
+        <div class="glass-card">
+            <!-- Replace "✨" with an actual image URL if you want -->
+            <div class="avatar">✨</div> 
+            <h2>Character Profile: Verified Premium Human</h2>
+            <p style="margin-top: 10px; opacity: 0.9;">Scanning attributes... Universe-class metrics detected.</p>
+            
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span class="stat-num" data-target="99">0</span>
+                    <span>Kindness %</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-num" data-target="95">0</span>
+                    <span>Humor %</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-num" data-target="100">0</span>
+                    <span>Intelligence</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. SPACE-THEMED EXPERIENCE (Planet 1) -->
+    <div class="section">
+        <div class="planet"></div>
+        <div class="glass-card">
+            <h2>Cosmic Observation #1</h2>
+            <p style="font-size: 1.2rem; line-height: 1.6; margin-top: 15px;">
+                Even amongst a billion stars scattered across the universe, your laugh generates a frequency that completely outshines the rest.
+            </p>
+        </div>
+    </div>
+
+    <!-- 4. SPACE-THEMED EXPERIENCE (Planet 2) -->
+    <div class="section">
+        <div class="planet planet-2"></div>
+        <div class="glass-card">
+            <h2>Cosmic Observation #2</h2>
+            <p style="font-size: 1.2rem; line-height: 1.6; margin-top: 15px;">
+                You possess an gravitational pull. Just by being yourself, you make the world around you spin a little softer, brighter, and happier.
+            </p>
+        </div>
+    </div>
+
+    <!-- 3. INTERACTIVE TREASURE HUNT -->
+    <div class="section">
+        <div class="glass-card">
+            <h2>Interactive Quest 🧩</h2>
+            <p style="margin-bottom: 20px; opacity: 0.8;">Click through to unlock the hidden vault.</p>
+            <div class="hunt-container" id="hunt-box">
+                <p id="clue-text" style="font-size: 1.3rem; font-weight: bold;">Clue 1: I'm thinking of the person who brightens up even the darkest Mondays. Who is it?</p>
+                <button class="btn" onclick="nextClue()">Answer Quest</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. DIGITAL STORYBOOK & CONSTELLATION REVEAL -->
+    <div class="section" style="min-height: 120vh;">
+        <h2 style="margin-bottom: 30px; text-shadow: var(--glow);">The Star Archives 📖</h2>
+        
+        <div class="book" id="storybook">
+            <!-- Page 3 (Deepest) -->
+            <div class="book-page" style="z-index: 1; background: #fff5f5;">
+                <div class="page-content">
+                    <h3>The Final Chapter</h3>
+                    <p style="font-size: 1.1rem; color: #555;">Look up at the night sky. The stars have rearranged themselves into a shape that finally makes perfect sense.</p>
+                    <p style="font-size: 1.5rem; margin-top: 20px; color: #e84393;">❤️ You are my universe. ❤️</p>
+                </div>
+            </div>
+            <!-- Page 2 -->
+            <div class="book-page" style="z-index: 2;" onclick="flipPage(this)">
+                <div class="page-content">
+                    <h3>Chapter 2: The Impact</h3>
+                    <p style="font-size: 1.1rem; color: #555; line-height: 1.5;">Every small conversation with you stays written in my memories like ink on ancient paper. You make normal moments magical.</p>
+                    <p class="hint" style="color: #999;">(Click to turn page)</p>
+                </div>
+            </div>
+            <!-- Page 1 (Top Cover) -->
+            <div class="book-page" style="z-index: 3;" onclick="flipPage(this)">
+                <div class="page-content">
+                    <h3>Chapter 1: The Beginning</h3>
+                    <p style="font-size: 1.1rem; color: #555; line-height: 1.5;">It didn't take a rocket scientist to discover that you are absolutely singular. The story started simply, but grew grand.</p>
+                    <p class="hint" style="color: #999;">(Click to turn page)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AUDIO FOR HEARTBEAT (Web Audio API Synthesized to guarantee it works instantly without assets) -->
+    <script>
+        // Fake Audio Context setup to create real synth heartbeat sounds upon clicking
+        let audioCtx;
+        function playHeartbeatSound() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            
+            // Double beat simulation (lub-dub)
+            setTimeout(() => { beatNode(120, 0.1); }, 0);
+            setTimeout(() => { beatNode(100, 0.12); }, 180);
+        }
+
+        function beatNode(freq, duration) {
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        // Trigger pulse & sound on clicking the heart
+        document.querySelector('.heart').addEventListener('click', () => {
+            playHeartbeatSound();
+        });
+    </script>
+
+    <!-- MAIN ENGINE: SCROLLING, CANVA PARTICLES, STATS COUNTER -->
+    <script>
+        // 1. Loading Screen logic
+        let progress = 0;
+        const progressBar = document.getElementById('progress');
+        const loader = document.getElementById('loader');
+
+        const interval = setInterval(() => {
+            progress += Math.floor(Math.random() * 15) + 5;
+            if (progress >= 100) {
+                progress = 100;
+                clearInterval(interval);
+                setTimeout(() => {
+                    loader.style.opacity = '0';
+                    loader.style.visibility = 'hidden';
+                    startApp();
+                }, 400);
+            }
+            progressBar.style.width = progress + '%';
+        }, 100);
+
+        function startApp() {
+            // Re-trigger visual layout calculations
+            handleScroll();
+        }
+
+        // 2. Starfield & Particle Engine
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let shootingStars = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Populate baseline background particles
+        for(let i=0; i < 120; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                radius: Math.random() * 2,
+                alpha: Math.random(),
+                speed: Math.random() * 0.02 + 0.005
+            });
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw floating particles
+            particles.forEach(p => {
+                ctx.beginPath();
+                ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Pulsing light effect
+                p.alpha += p.speed;
+                if (p.alpha > 1 || p.alpha < 0.1) p.speed = -p.speed;
+            });
+
+            // Occasional shooting star
+            if(Math.random() < 0.008 && shootingStars.length < 3) {
+                shootingStars.push({
+                    x: Math.random() * canvas.width,
+                    y: 0,
+                    dx: Math.random() * 4 + 4,
+                    dy: Math.random() * 4 + 4,
+                    len: Math.random() * 80 + 40,
+                    opacity: 1
+                });
+            }
+
+            shootingStars.forEach((s, idx) => {
+                ctx.beginPath();
+                let gradient = ctx.createLinearGradient(s.x, s.y, s.x - s.len, s.y - s.len);
+                gradient.addColorStop(0, `rgba(255,255,255,${s.opacity})`);
+                gradient.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.strokeStyle = gradient;
+                ctx.lineWidth = 2;
+                ctx.moveTo(s.x, s.y);
+                ctx.lineTo(s.x - s.len, s.y - s.len);
+                ctx.stroke();
+
+                s.x += s.dx;
+                s.y += s.dy;
+                s.opacity -= 0.02;
+
+                if(s.opacity <= 0) shootingStars.splice(idx, 1);
+            });
+
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        // Mouse Interactivity: Subtle Particle Attractor
+        window.addEventListener('mousemove', (e) => {
+            if(Math.random() > 0.4) {
+                particles.push({
+                    x: e.clientX + (Math.random() * 20 - 10),
+                    y: e.clientY + (Math.random() * 20 - 10),
+                    radius: Math.random() * 1.5 + 0.5,
+                    alpha: 1,
+                    speed: -0.02
+                });
+                if(particles.length > 200) particles.shift();
+            }
+        });
+
+        // 3. Scroll Dynamic Changes (Day -> Sunset -> Night) & Element Fade-ins
+        const sections = document.querySelectorAll('.section');
+        let statsAnimated = false;
+
+        function handleScroll() {
+            const scrollPercent = window.scrollY / (document.documentElement.scrollHeight - window.innerHeight);
+            
+            // Background morph transitions
+            if (scrollPercent < 0.3) {
+                document.body.style.background = "var(--bg-day)";
+            } else if (scrollPercent >= 0.3 && scrollPercent < 0.6) {
+                document.body.style.background = "var(--bg-sunset)";
+            } else {
+                document.body.style.background = "var(--bg-night)";
+                // Trigger customized dynamic constellation setup near the end
+                if(scrollPercent > 0.85) drawConstellation();
+            }
+
+            // Reveal sections smoothly
+            sections.forEach(sec => {
+                const top = sec.getBoundingClientRect().top;
+                if (top < window.innerHeight * 0.75) {
+                    sec.classList.add('visible');
+                    
+                    // Activate counters if profile section is visible
+                    if(sec.id === 'profile-section' && !statsAnimated) {
+                        animateStats();
+                    }
+                }
+            });
+
+            // Simulated organic sound rhythm linked to scroll
+            if(Math.random() < 0.05) playHeartbeatSound();
+        }
+        window.addEventListener('scroll', handleScroll);
+
+        // 4. Stat Counter Numerical Animation
+        function animateStats() {
+            statsAnimated = true;
+            const counters = document.querySelectorAll('.stat-num');
+            counters.forEach(counter => {
+                const target = parseInt(counter.getAttribute('data-target'));
+                let current = 0;
+                const speed = target / 50; 
+                
+                const updateCount = () => {
+                    current += speed;
+                    if(current < target) {
+                        counter.innerText = Math.floor(current) + (target === 100 ? "" : "%");
+                        setTimeout(updateCount, 20);
+                    } else {
+                        counter.innerHTML = target === 100 ? "&infin;" : target + "%";
+                    }
+                };
+                updateCount();
+            });
+        }
+
+        // 5. Treasure Hunt Game Logic
+        let currentClue = 1;
+        const huntBox = document.getElementById('hunt-box');
+        
+        function nextClue() {
+            if(currentClue === 1) {
+                huntBox.innerHTML = `
+                    <p id="clue-text" style="font-size: 1.3rem; font-weight: bold; color:#ffeaa7;">Clue 2: Unlocked! 🔓<br><br>Memories initialized. What's the best part of every single day?</p>
+                    <button class="btn" onclick="nextClue()">See Answer</button>
+                `;
+                currentClue = 2;
+            } else if(currentClue === 2) {
+                huntBox.innerHTML = `
+                    <p id="clue-text" style="font-size: 1.3rem; font-weight: bold; color:#fab1a0;">Clue 3: Correct! 🌸<br><br>Compliment unlocked: Your brilliant perspective makes world problems feel instantly solvable.</p>
+                    <button class="btn" onclick="nextClue()">Final Unlock</button>
+                `;
+                currentClue = 3;
+            } else {
+                huntBox.innerHTML = `
+                    <p id="clue-text" style="font-size: 1.4rem; font-weight: bold; color:#a29bfe;">🎉 Quest Complete! 🎉<br><br>Reward: You've unlocked permission to control the constellation at the bottom.</p>
+                `;
+            }
+        }
+
+        // 6. Digital Book Page Turning 
+        function flipPage(page) {
+            page.classList.toggle('flipped');
+        }
+
+        // 7. Dynamic Constellation Generator (Her Name)
+        let constellationDrawn = false;
+        function drawConstellation() {
+            if (constellationDrawn) return;
+            constellationDrawn = true;
+
+            const svg = document.getElementById('constellation-svg');
+            // Change "YOU" to her actual name below for custom tailoring!
+            const targetName = "YOU"; 
+            
+            svg.innerHTML = `
+                <text x="50%" y="20%" dominant-baseline="middle" text-anchor="middle" 
+                    fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="2" 
+                    font-size="4rem" letter-spacing="15px" stroke-dasharray="1000" stroke-dashoffset="1000"
+                    style="text-shadow: 0 0 20px #fff; animation: drawText 6s forwards ease-in-out;">
+                    ${targetName}
+                </text>
+            `;
+        }
+    </script>
+
+    <!-- CSS Injection specifically handling custom dynamic keyframe strings generated instantly -->
+    <style>
+        @keyframes drawText {
+            to {
+                stroke-dashoffset: 0;
+                fill: rgba(255, 255, 255, 0.15);
+            }
+        }
+    </style>
+</body>
+</html>
